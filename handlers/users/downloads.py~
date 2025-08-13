@@ -1,0 +1,39 @@
+import os
+from uuid import uuid4
+from aiogram.types import FSInputFile
+
+import aiofiles
+import httpx
+from aiogram import Router, types
+from utils.functions import get_url_insta
+
+router = Router()
+
+@router.message(lambda message: message.text and "instagram.com" in message.text)
+async def handle_instagram_url(message: types.Message):
+    url = message.text.strip()
+    insta_url = await get_url_insta(url)
+    print('insta_url', insta_url)
+    media_type = insta_url['type']
+    if media_type == 'video':
+        download_url = insta_url["download_url"]
+        if download_url:
+            async with httpx.AsyncClient() as client:
+                response = await client.get(download_url)
+                if response.status_code == 200:
+                    id = uuid4()
+                    file_path = f'temp_insta_video_{id}.mp4'
+                    async with aiofiles.open(file_path, 'wb') as f:
+                        await f.write(response.content)
+                    try:
+                        async with aiofiles.open(file_path, 'rb') as f:
+                            await message.reply_video(f,
+                               caption=f"orqali istagan musiqangizni tez va oson toping!")
+
+                    except Exception as e:
+                        print('yuborishda xatolik', e)
+                    os.remove(file_path)
+                else:
+                    await message.answer("Video yuklashdagi xatolik=> Instagram")
+        else:
+            await message.answer('😔 Afsuski musiqa topilmadi.')

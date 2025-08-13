@@ -1,0 +1,7 @@
+__pycache__/
+.env
+*.pyc
+.env.*
+.idea/
+.vscode/
+bot.log
